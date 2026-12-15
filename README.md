@@ -1,5 +1,9 @@
 # Data Pilot | DIO
 
+[![Python CI](https://github.com/hugo-p-ramalho/dio-data-pilot/actions/workflows/tests.yml/badge.svg)](https://github.com/hugo-p-ramalho/dio-data-pilot/actions/workflows/tests.yml)
+
+![Captura real do painel Streamlit](docs/prints/painel.png)
+
 Dashboard de inteligência de vendas em **Python, Pandas, Streamlit e Plotly**, com agente analítico conectado ao **OpenRouter** por *tool calling*, sem framework de agentes.
 
 > **Princípio:** Python calcula. A IA seleciona ferramentas e explica os resultados. O modelo nunca recebe o CSV bruto.
@@ -48,7 +52,7 @@ python -m pytest -q
 python -m compileall -q src
 ```
 
-A integração contínua executa os testes em cada push e pull request. Os testes do agente simulam a resposta HTTP e não usam créditos do OpenRouter.
+A integração contínua executa os testes em cada push e pull request, incluindo a renderização do Streamlit via `AppTest` sem chave externa. Os testes do agente simulam a resposta HTTP e não usam créditos do OpenRouter. A captura real do painel foi produzida em uma execução separada do workflow `screenshot.yml`.
 
 ## Estrutura
 
@@ -79,7 +83,9 @@ dio-data-pilot/
 
 ## Evidências
 
-A pasta `docs/prints` contém orientações para adicionar capturas reais do painel e da conversa. Prints de execução real devem ser incluídos após configurar a API e testar o app visualmente; não são substituídos por imagens fabricadas.
+O arquivo `docs/prints/painel.png` é uma captura real do painel executado em navegador Chromium no GitHub Actions (workflow `screenshot.yml`). A conversa real com OpenRouter **ainda precisa** ser validada com uma chave de API e documentada em `docs/prints/conversa.png`. Não apresentamos respostas mockadas como conversas reais.
+
+**Qualidade dos dados:** a amostra contém um pedido cancelado com data inválida. Por padrão o filtro de período fica desativado, preservando os 30 pedidos e a taxa de cancelamento de 10%. Ao ativar o filtro de datas, o pedido sem data é excluído explicitamente e o aplicativo avisa sobre essa limitação.
 
 ## Créditos
 
