@@ -1,0 +1,6 @@
+pandas>=2.2,<4
+streamlit>=1.40,<2
+plotly>=5.20,<7
+requests>=2.31,<3
+python-dotenv>=1,<2
+pytest>=8,<10
