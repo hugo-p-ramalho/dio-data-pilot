@@ -1,11 +1,18 @@
-# Evidências de funcionamento
+# Evidências reais de funcionamento
 
-## Painel
+## Painel Streamlit
 
-- [painel.png](painel.png): captura de tela **real**, obtida automaticamente com Chromium/Playwright após iniciar a aplicação Streamlit pelo workflow [Capture real dashboard screenshot](../../.github/workflows/screenshot.yml). O processo verifica a presença do KPI de receita calculado pela base original.
+![Painel executado no Chromium](painel.png)
 
-## Chat
+- `painel.png`: captura real obtida executando o Streamlit com Playwright no GitHub Actions (`screenshot.yml`).
+- O workflow verificou a receita de R$ 64.515,93 na interface.
 
-- `conversa.png`: **pendente** — precisa de captura real com uma chave OpenRouter válida e uma pergunta respondida usando ferramentas Python. Não será gerada uma imagem artificial para simular essa evidência.
+## Conversa com IA (OpenRouter)
 
-Ao fazer a captura, evite publicar chaves de API, tokens e dados pessoais.
+![Conversa autêntica e ferramentas Python](conversa.png)
+
+- `conversa.png`: captura real de uma pergunta enviada ao aplicativo Streamlit, usando o OpenRouter e a chave armazenada em GitHub Actions Secrets (`conversa-screenshot.yml`).
+- O workflow validou a presença de R$ 64.515,93 na resposta antes de gerar a imagem.
+- O workflow `openrouter-e2e.yml` também verificou duas consultas reais: `receita_total` e `pedidos_concluidos`, ambas com execução da ferramenta `indicadores` e paridade com o Python.
+
+Nenhuma chave de API está presente nas imagens ou nos arquivos versionados. O provedor/modelo gratuito pode ter limites e oscilações de disponibilidade.
