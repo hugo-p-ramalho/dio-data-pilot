@@ -1,5 +1,9 @@
 # Data Pilot | DIO
 
+**[Acessar o aplicativo online (Streamlit Cloud)](https://dio-data-pilot-hugo.streamlit.app/)**
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://dio-data-pilot-hugo.streamlit.app/)
+
 [![Python CI](https://github.com/hugo-p-ramalho/dio-data-pilot/actions/workflows/tests.yml/badge.svg)](https://github.com/hugo-p-ramalho/dio-data-pilot/actions/workflows/tests.yml)
 
 ![Captura real do painel Streamlit](docs/prints/painel.png)
