@@ -13,9 +13,17 @@ from agente import conversar
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 st.set_page_config(page_title="Data Pilot | DIO", page_icon="📊", layout="wide")
-st.markdown("""<style>.block-container{padding-top:1.6rem;max-width:1350px}
-[data-testid='stMetric']{background:#142337;border:1px solid #253952;border-radius:14px;padding:16px}
-[data-testid='stMetricLabel']{color:#b8c9da}h1{letter-spacing:-.04em}</style>""",unsafe_allow_html=True)
+st.markdown("""<style>
+.block-container {padding-top: 1.6rem; max-width: 1350px;}
+[data-testid="stMetric"] {
+    background: rgba(127,127,127,0.07);
+    border: 1px solid rgba(127,127,127,0.18);
+    border-radius: 12px;
+    padding: 14px;
+}
+[data-testid="stMetricValue"] {color: inherit;}
+h1 {letter-spacing: -.04em;}
+</style>""", unsafe_allow_html=True)
 
 @st.cache_data
 def dados():
@@ -48,28 +56,41 @@ with aba_painel:
         st.warning("Nenhum pedido encontrado para os filtros selecionados.")
     if filtrar_periodo and original["data"].isna().any():
         st.caption("Nota de qualidade: registros com data inválida ficam fora deste período, inclusive do denominador de cancelamento.")
-    cols = st.columns(4)
-    cols[0].metric("Receita total", brl(kpis["receita_total"]))
-    cols[1].metric("Pedidos concluídos", kpis["pedidos_concluidos"])
-    cols[2].metric("Ticket médio", brl(kpis["ticket_medio"]))
-    cols[3].metric("Clientes únicos", kpis["clientes_unicos"])
-    col1,col2 = st.columns(2)
+    # Duas colunas mantêm as métricas legíveis mesmo com a barra lateral aberta.
+    kpi_a, kpi_b = st.columns(2)
+    kpi_a.metric("Receita total", brl(kpis["receita_total"]))
+    kpi_b.metric("Pedidos concluídos", kpis["pedidos_concluidos"])
+    kpi_c, kpi_d = st.columns(2)
+    kpi_c.metric("Ticket médio", brl(kpis["ticket_medio"]))
+    kpi_d.metric("Clientes únicos", kpis["clientes_unicos"])
+
+    st.subheader("Receita por mês")
     serie = receita_mensal(base)
-    with col1:
-        st.subheader("Receita por mês")
-        st.plotly_chart(px.line(serie,x="mes",y="receita",markers=True, labels={"mes":"Mês","receita":"Receita (R$)"}),use_container_width=True)
-    with col2:
-        st.subheader("Receita por categoria")
-        st.plotly_chart(px.bar(receita_por_categoria(base),x="categoria",y="receita", labels={"categoria":"Categoria","receita":"Receita (R$)"}),use_container_width=True)
-    col3,col4 = st.columns(2)
-    with col3:
-        st.subheader("Top 5 cidades")
-        st.plotly_chart(px.bar(top_cidades(base),x="receita",y="cidade",orientation="h",labels={"receita":"Receita (R$)","cidade":"Cidade"}),use_container_width=True)
-    with col4:
-        st.subheader("Qualidade e operação")
-        st.metric("Taxa de cancelamento (pedidos filtrados)", f'{kpis["taxa_cancelamento"]:.2f}%')
-        st.metric("Receita média por cliente",brl(kpis["receita_media_cliente"]))
-        st.write("Dados originais (antes dos filtros):", original.attrs.get("qualidade",{}))
+    mensal = px.line(serie, x="mes", y="receita", markers=True,
+                     labels={"mes": "Mês", "receita": "Receita (R$)"})
+    mensal.update_layout(margin=dict(l=10, r=10, t=20, b=10))
+    st.plotly_chart(mensal, use_container_width=True)
+
+    st.subheader("Receita por categoria")
+    categorias_fig = px.bar(receita_por_categoria(base), x="receita", y="categoria",
+                            orientation="h",
+                            labels={"receita": "Receita (R$)", "categoria": "Categoria"})
+    categorias_fig.update_layout(yaxis={"categoryorder": "total ascending"},
+                                 margin=dict(l=10, r=10, t=20, b=10))
+    st.plotly_chart(categorias_fig, use_container_width=True)
+
+    st.subheader("Top 5 cidades")
+    cidades_fig = px.bar(top_cidades(base), x="receita", y="cidade", orientation="h",
+                         labels={"receita": "Receita (R$)", "cidade": "Cidade"})
+    cidades_fig.update_layout(yaxis={"categoryorder": "total ascending"},
+                              margin=dict(l=10, r=10, t=20, b=10))
+    st.plotly_chart(cidades_fig, use_container_width=True)
+
+    st.subheader("Qualidade e operação")
+    oper_a, oper_b = st.columns(2)
+    oper_a.metric("Taxa de cancelamento (pedidos filtrados)", f'{kpis["taxa_cancelamento"]:.2f}%')
+    oper_b.metric("Receita média por cliente", brl(kpis["receita_media_cliente"]))
+    st.write("Dados originais (antes dos filtros):", original.attrs.get("qualidade", {}))
     st.divider()
     with st.expander("Entenda os indicadores e a qualidade dos dados"):
         st.markdown("**Receita:** apenas pedidos concluídos. **Ticket médio:** receita / pedidos concluídos. **Cancelamento:** pedidos cancelados / todos os pedidos no filtro. Datas inválidas são excluídas quando há filtro por período.")
