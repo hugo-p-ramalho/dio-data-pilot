@@ -4,6 +4,8 @@
 
 ![Captura real do painel Streamlit](docs/prints/painel.png)
 
+![Captura real do chat OpenRouter](docs/prints/conversa.png)
+
 Dashboard de inteligência de vendas em **Python, Pandas, Streamlit e Plotly**, com agente analítico conectado ao **OpenRouter** por *tool calling*, sem framework de agentes.
 
 > **Princípio:** Python calcula. A IA seleciona ferramentas e explica os resultados. O modelo nunca recebe o CSV bruto.
@@ -83,7 +85,7 @@ dio-data-pilot/
 
 ## Evidências
 
-O arquivo `docs/prints/painel.png` é uma captura real do painel executado em navegador Chromium no GitHub Actions (workflow `screenshot.yml`). A conversa real com OpenRouter **ainda precisa** ser validada com uma chave de API e documentada em `docs/prints/conversa.png`. Não apresentamos respostas mockadas como conversas reais.
+As capturas **reais** do painel e do chat estão em `docs/prints/painel.png` e `docs/prints/conversa.png`, produzidas com Streamlit executando no Chromium via GitHub Actions (`screenshot.yml` e `conversa-screenshot.yml`). O teste real `openrouter-e2e.yml` comprovou 2/2 consultas com tool calling e paridade com as métricas Python, usando `OPENROUTER_API_KEY` em Secrets; nenhuma credencial é versionada.
 
 **Qualidade dos dados:** a amostra contém um pedido cancelado com data inválida. Por padrão o filtro de período fica desativado, preservando os 30 pedidos e a taxa de cancelamento de 10%. Ao ativar o filtro de datas, o pedido sem data é excluído explicitamente e o aplicativo avisa sobre essa limitação.
 
