@@ -1,0 +1,102 @@
+"""Execute com: streamlit run src/app.py"""
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+from dotenv import load_dotenv
+from dados import carregar_dados, exportar_limpo
+from metricas import filtrar, indicadores, receita_mensal, receita_por_categoria, top_cidades
+from agente import conversar
+
+ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
+st.set_page_config(page_title="Data Pilot | DIO", page_icon="📊", layout="wide")
+st.markdown("""<style>.block-container{padding-top:1.6rem;max-width:1350px}
+[data-testid='stMetric']{background:#142337;border:1px solid #253952;border-radius:14px;padding:16px}
+[data-testid='stMetricLabel']{color:#b8c9da}h1{letter-spacing:-.04em}</style>""",unsafe_allow_html=True)
+
+@st.cache_data
+def dados():
+    return carregar_dados(ROOT / "data" / "sales.csv")
+
+original = dados()
+exportar_limpo(original, ROOT / "data" / "sales_clean.csv")
+st.title("Data Pilot")
+st.caption("Inteligência de vendas · Python calcula, a IA explica · Desafio DIO")
+with st.sidebar:
+    st.header("Filtros")
+    categorias = sorted(original["categoria"].dropna().unique().tolist())
+    categoria = st.selectbox("Categoria", ["Todas"] + categorias)
+    periodo = st.date_input("Período", value=(pd.Timestamp("2025-01-01").date(),pd.Timestamp("2025-12-31").date()))
+    chave = st.text_input("Chave OpenRouter (opcional se estiver no .env)", type="password")
+    st.caption("A chave não é salva no repositório.")
+    st.divider()
+    st.caption("Dados originais: 30 pedidos (ROOM DIO). Registros sintéticos não incluídos.")
+
+inicio, fim = (str(periodo[0]), str(periodo[1])) if isinstance(periodo, (tuple, list)) and len(periodo)==2 else (None, None)
+base = filtrar(original, categoria=categoria, inicio=inicio, fim=fim)
+aba_painel, aba_chat = st.tabs(["Painel de vendas", "Converse com os dados"])
+
+def brl(n): return f"R$ {n:,.2f}".replace(",","X").replace(".",",").replace("X",".")
+
+with aba_painel:
+    kpis = indicadores(base)
+    if not len(base):
+        st.warning("Nenhum pedido encontrado para os filtros selecionados.")
+    cols = st.columns(4)
+    cols[0].metric("Receita total", brl(kpis["receita_total"]))
+    cols[1].metric("Pedidos concluídos", kpis["pedidos_concluidos"])
+    cols[2].metric("Ticket médio", brl(kpis["ticket_medio"]))
+    cols[3].metric("Clientes únicos", kpis["clientes_unicos"])
+    col1,col2 = st.columns(2)
+    serie = receita_mensal(base)
+    with col1:
+        st.subheader("Receita por mês")
+        st.plotly_chart(px.line(serie,x="mes",y="receita",markers=True, labels={"mes":"Mês","receita":"Receita (R$)"}),use_container_width=True)
+    with col2:
+        st.subheader("Receita por categoria")
+        st.plotly_chart(px.bar(receita_por_categoria(base),x="categoria",y="receita", labels={"categoria":"Categoria","receita":"Receita (R$)"}),use_container_width=True)
+    col3,col4 = st.columns(2)
+    with col3:
+        st.subheader("Top 5 cidades")
+        st.plotly_chart(px.bar(top_cidades(base),x="receita",y="cidade",orientation="h",labels={"receita":"Receita (R$)","cidade":"Cidade"}),use_container_width=True)
+    with col4:
+        st.subheader("Qualidade e operação")
+        st.metric("Taxa de cancelamento (pedidos filtrados)", f'{kpis["taxa_cancelamento"]:.2f}%')
+        st.metric("Receita média por cliente",brl(kpis["receita_media_cliente"]))
+        st.write("Dados originais (antes dos filtros):", original.attrs.get("qualidade",{}))
+    st.divider()
+    with st.expander("Entenda os indicadores e a qualidade dos dados"):
+        st.markdown("**Receita:** apenas pedidos concluídos. **Ticket médio:** receita / pedidos concluídos. **Cancelamento:** pedidos cancelados / todos os pedidos no filtro. Datas inválidas são excluídas quando há filtro por período.")
+        st.dataframe(original.head(30), use_container_width=True, hide_index=True)
+    st.download_button("Baixar CSV limpo",(ROOT/"data"/"sales_clean.csv").read_bytes(),"sales_clean.csv","text/csv")
+
+with aba_chat:
+    st.subheader("Pergunte sobre suas vendas")
+    st.caption("O modelo decide qual ferramenta chamar; o Python calcula a resposta.")
+    st.info(f"Contexto aplicado: categoria {categoria}; período {inicio or 'todos'} a {fim or 'todos'}.")
+    if "mensagens" not in st.session_state: st.session_state.mensagens = []
+    if st.button("Limpar conversa"):
+        st.session_state.mensagens=[]
+        st.rerun()
+    for msg in st.session_state.mensagens:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+    pergunta=st.chat_input("Ex.: Qual foi a receita total? Quais cidades venderam mais?")
+    if pergunta:
+        st.session_state.mensagens.append({"role":"user","content":pergunta})
+        with st.chat_message("user"): st.markdown(pergunta)
+        with st.chat_message("assistant"):
+            with st.spinner("Consultando métricas..."):
+                try:
+                    # Escopo de filtros aplicado em Python: nenhuma ferramenta acessa linhas fora do painel.
+                    resposta,trilha=conversar(base,st.session_state.mensagens,chave=chave or None)
+                    st.markdown(resposta)
+                    with st.expander("Auditoria: chamadas de ferramentas"):
+                        st.json(trilha)
+                except Exception as exc:
+                    resposta=f"Falha na consulta ao modelo: {exc}. Confira a chave, o modelo gratuito e os limites do OpenRouter."
+                    st.error(resposta)
+        st.session_state.mensagens.append({"role":"assistant","content":resposta})
