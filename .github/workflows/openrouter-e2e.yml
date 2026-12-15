@@ -1,0 +1,33 @@
+name: Validar OpenRouter real
+on:
+  push:
+    paths:
+      - '.github/workflows/openrouter-e2e.yml'
+      - 'scripts/smoke_openrouter.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    name: OpenRouter tool calling
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: openrouter/free
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Verify live tool calling (secret is masked)
+        run: python scripts/smoke_openrouter.py
+      - name: Upload sanitized test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openrouter-validation
+          path: docs/prints/validacao-openrouter.md
+          if-no-files-found: ignore
