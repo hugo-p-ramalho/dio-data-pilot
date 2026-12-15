@@ -29,13 +29,14 @@ with st.sidebar:
     st.header("Filtros")
     categorias = sorted(original["categoria"].dropna().unique().tolist())
     categoria = st.selectbox("Categoria", ["Todas"] + categorias)
-    periodo = st.date_input("Período", value=(pd.Timestamp("2025-01-01").date(),pd.Timestamp("2025-12-31").date()))
+    filtrar_periodo = st.checkbox("Filtrar por período", value=False, help="Sem filtro temporal, pedidos com datas inválidas ainda contam na taxa de cancelamento.")
+    periodo = st.date_input("Período", value=(pd.Timestamp("2025-01-01").date(), pd.Timestamp("2025-12-31").date())) if filtrar_periodo else None
     chave = st.text_input("Chave OpenRouter (opcional se estiver no .env)", type="password")
     st.caption("A chave não é salva no repositório.")
     st.divider()
     st.caption("Dados originais: 30 pedidos (ROOM DIO). Registros sintéticos não incluídos.")
 
-inicio, fim = (str(periodo[0]), str(periodo[1])) if isinstance(periodo, (tuple, list)) and len(periodo)==2 else (None, None)
+inicio, fim = (str(periodo[0]), str(periodo[1])) if filtrar_periodo and isinstance(periodo, (tuple, list)) and len(periodo)==2 else (None, None)
 base = filtrar(original, categoria=categoria, inicio=inicio, fim=fim)
 aba_painel, aba_chat = st.tabs(["Painel de vendas", "Converse com os dados"])
 
@@ -45,6 +46,8 @@ with aba_painel:
     kpis = indicadores(base)
     if not len(base):
         st.warning("Nenhum pedido encontrado para os filtros selecionados.")
+    if filtrar_periodo and original["data"].isna().any():
+        st.caption("Nota de qualidade: registros com data inválida ficam fora deste período, inclusive do denominador de cancelamento.")
     cols = st.columns(4)
     cols[0].metric("Receita total", brl(kpis["receita_total"]))
     cols[1].metric("Pedidos concluídos", kpis["pedidos_concluidos"])
